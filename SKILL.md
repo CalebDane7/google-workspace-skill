@@ -78,7 +78,7 @@ gw --cli send_gmail_message --args '{"user_google_email": "calebdanemusic@gmail.
 gw --cli send_gmail_message --args '{"user_google_email": "calebdanemusic@gmail.com", "to": "recipient@example.com", "subject": "Re: Original Subject", "body": "Reply text", "thread_id": "THREAD_ID"}'
 
 # Download attachment
-gw --cli get_gmail_attachment_content --args '{"user_google_email": "calebdanemusic@gmail.com", "message_id": "MSG_ID", "attachment_id": "ATT_ID", "save_to": "/path/to/save/file.pdf"}'
+gw --cli get_gmail_attachment_content --args '{"user_google_email": "calebdanemusic@gmail.com", "message_id": "MSG_ID", "attachment_id": "ATT_ID"}'
 ```
 
 ### Google Drive (13 tools)
@@ -104,10 +104,10 @@ gw --cli get_gmail_attachment_content --args '{"user_google_email": "calebdanemu
 gw --cli search_drive_files --args '{"user_google_email": "calebdanemusic@gmail.com", "query": "name contains \"report\" and mimeType = \"application/pdf\""}'
 
 # Download a file
-gw --cli get_drive_file_download_url --args '{"user_google_email": "calebdanemusic@gmail.com", "file_id": "FILE_ID", "save_to": "/tmp/downloaded-file.pdf"}'
+gw --cli get_drive_file_download_url --args '{"user_google_email": "calebdanemusic@gmail.com", "file_id": "FILE_ID"}'
 
-# Share a file
-gw --cli manage_drive_access --args '{"user_google_email": "calebdanemusic@gmail.com", "file_id": "FILE_ID", "action": "share", "email": "someone@gmail.com", "role": "reader"}'
+# Share a file (action="grant", share_with=email, share_type defaults to "user")
+gw --cli manage_drive_access --args '{"user_google_email": "calebdanemusic@gmail.com", "file_id": "FILE_ID", "action": "grant", "share_with": "someone@gmail.com", "role": "reader"}'
 ```
 
 ### Google Docs (20 tools)
@@ -163,18 +163,23 @@ gw --cli import_to_google_doc --args '{"user_google_email": "calebdanemusic@gmai
 | `list_spreadsheet_comments` | List all comments |
 | `manage_spreadsheet_comment` | Add/resolve/delete comments |
 
+**CRITICAL: All Sheets tools use `range_name` NOT `range`. Wrong name silently fails — no error, no data written. ALWAYS read back after writing to verify.**
+
 ```bash
 # Create a new spreadsheet
 gw --cli create_spreadsheet --args '{"user_google_email": "calebdanemusic@gmail.com", "title": "Business Leads"}'
 
-# Write data to spreadsheet
-gw --cli modify_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range": "Sheet1!A1", "values": [["Name", "Phone", "Website", "Reviews"], ["Business 1", "+62812345", "none", "500"]]}'
+# Write data to spreadsheet (NOTE: range_name, NOT range)
+gw --cli modify_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range_name": "Sheet1!A1", "values": [["Name", "Phone", "Website", "Reviews"], ["Business 1", "+62812345", "none", "500"]]}'
+
+# ALWAYS verify after writing — read back a few rows
+gw --cli read_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range_name": "Sheet1!A1:D3"}'
 
 # Read data from spreadsheet
-gw --cli read_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range": "Sheet1!A1:D100"}'
+gw --cli read_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range_name": "Sheet1!A1:D100"}'
 
 # Format a range
-gw --cli format_sheet_range --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range": "Sheet1!A1:D1", "bold": true, "background_color": "#4285f4", "text_color": "#ffffff"}'
+gw --cli format_sheet_range --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "SHEET_ID", "range_name": "Sheet1!A1:D1", "bold": true, "background_color": "#4285f4", "text_color": "#ffffff"}'
 ```
 
 ### Google Calendar (4 tools)
@@ -494,7 +499,7 @@ gw --cli send_gmail_message --args '{"user_google_email": "calebdanemusic@gmail.
 ```bash
 gw --cli create_spreadsheet --args '{"user_google_email": "calebdanemusic@gmail.com", "title": "My Data"}'
 # Use the returned spreadsheet_id:
-gw --cli modify_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "RETURNED_ID", "range": "Sheet1!A1", "values": [["Col A", "Col B"], ["row1a", "row1b"], ["row2a", "row2b"]]}'
+gw --cli modify_sheet_values --args '{"user_google_email": "calebdanemusic@gmail.com", "spreadsheet_id": "RETURNED_ID", "range_name": "Sheet1!A1", "values": [["Col A", "Col B"], ["row1a", "row1b"], ["row2a", "row2b"]]}'
 ```
 
 ### Read a Google Doc and export to PDF

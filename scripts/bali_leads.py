@@ -306,20 +306,33 @@ def upload_to_sheets(title, leads, fieldnames):
     for lead in leads[:500]:  # Cap at 500 rows
         values.append([str(lead.get(f, "")) for f in fieldnames])
 
-    # Write data
+    # Write data (CRITICAL: range_name, NOT range — wrong name silently fails)
     result = subprocess.run(
         ["gw", "--cli", "modify_sheet_values", "--args",
          json.dumps({
              "user_google_email": "calebdanemusic@gmail.com",
              "spreadsheet_id": sheet_id,
-             "range": "Sheet1!A1",
+             "range_name": "Sheet1!A1",
              "values": values,
          })],
         capture_output=True, text=True
     )
     if result.returncode == 0:
-        print(f"  Uploaded {len(leads)} leads to Google Sheets", file=sys.stderr)
-        print(f"  URL: https://docs.google.com/spreadsheets/d/{sheet_id}", file=sys.stderr)
+        # Verify data was actually written (gw can return success with wrong params)
+        verify = subprocess.run(
+            ["gw", "--cli", "read_sheet_values", "--args",
+             json.dumps({
+                 "user_google_email": "calebdanemusic@gmail.com",
+                 "spreadsheet_id": sheet_id,
+                 "range_name": "Sheet1!A1:B3",
+             })],
+            capture_output=True, text=True
+        )
+        if "No data found" in (verify.stdout + verify.stderr):
+            print(f"  WARNING: Write appeared to succeed but sheet is empty!", file=sys.stderr)
+        else:
+            print(f"  Uploaded {len(leads)} leads to Google Sheets (verified)", file=sys.stderr)
+            print(f"  URL: https://docs.google.com/spreadsheets/d/{sheet_id}", file=sys.stderr)
     else:
         print(f"  Failed to write data: {result.stderr}", file=sys.stderr)
 
