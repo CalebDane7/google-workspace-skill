@@ -33,6 +33,28 @@ gw --help
 
 **CRITICAL**: Every tool requires `user_google_email` as the first parameter. Use `calebdanemusic@gmail.com` (personal) or `ereboracrew@gmail.com` (business).
 
+## API Data Caching — MANDATORY
+
+**NEVER re-run API calls when cached data exists.** Every API response costs money.
+
+Rules:
+1. **Save ALL raw data to disk immediately** — every API response gets written to a JSON file in `/tmp/` or a project-specific cache dir before any processing
+2. **Save intermediate results after each logical batch** (e.g., after each area/category search completes, not just at the end)
+3. **Check for cached data FIRST** — before making ANY API call, check if a cache file exists from a previous run. Load and reuse it
+4. **Never filter before saving** — save the FULL unfiltered API response, then filter in a separate step. Filtering can always be re-done; API calls cannot
+5. **Progress files are mandatory** for multi-step pipelines — use `.progress.json` files so interrupted runs can resume without re-fetching
+6. **Cache file naming convention**: `/tmp/{project}_{step}_{timestamp}.json` (e.g., `/tmp/bali_leads_textsearch_20260315.json`)
+
+Example pattern:
+```python
+cache_file = Path(f"/tmp/{project}_raw_data.json")
+if cache_file.exists():
+    data = json.loads(cache_file.read_text())  # Reuse cached
+else:
+    data = api_call(...)  # Only fetch if no cache
+    cache_file.write_text(json.dumps(data))  # Save immediately
+```
+
 ## Parameter Naming Conventions
 
 These differ from what you'd expect — getting them wrong causes silent failures:
